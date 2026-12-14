@@ -1,0 +1,1743 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Agar.io Brasil - Arena Celular</title>
+    <!-- Fontes modernas do Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Reset e Estilos Globais */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Nunito', sans-serif;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #f2fbff;
+        }
+
+        /* Canvas Principal ocupando toda a tela */
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* Camada de Interface (HUD) */
+        .hud-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Placar (Leaderboard) no canto superior direito */
+        #leaderboard {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(6px);
+            color: #ffffff;
+            padding: 14px 18px;
+            border-radius: 14px;
+            min-width: 210px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        #leaderboard h3 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.15rem;
+            text-align: center;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+            color: #38bdf8;
+            text-transform: uppercase;
+        }
+
+        #leaderboardList {
+            list-style: none;
+            font-size: 0.92rem;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        #leaderboardList li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 3px 6px;
+            border-radius: 6px;
+        }
+
+        #leaderboardList li.is-player {
+            background: rgba(56, 189, 248, 0.25);
+            color: #fde047;
+            font-weight: 800;
+        }
+
+        .lb-name {
+            max-width: 135px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .lb-mass {
+            font-variant-numeric: tabular-nums;
+            opacity: 0.85;
+            font-size: 0.85rem;
+        }
+
+        /* Contador de Pontuação / Massa no canto inferior esquerdo */
+        #scorePanel {
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(6px);
+            color: #ffffff;
+            padding: 12px 20px;
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        #scorePanel .mass-display {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: #4ade80;
+        }
+
+        #scorePanel .sub-stats {
+            font-size: 0.82rem;
+            color: #cbd5e1;
+        }
+
+        /* Minimapa no canto inferior direito */
+        #minimapContainer {
+            position: absolute;
+            bottom: 16px;
+            right: 16px;
+            width: 165px;
+            height: 165px;
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(6px);
+            border-radius: 14px;
+            padding: 6px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.18);
+        }
+
+        #minimapCanvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 9px;
+            display: block;
+        }
+
+        /* Controles Móveis (visíveis em telas pequenas / touch) */
+        #mobileControls {
+            display: none;
+            position: absolute;
+            bottom: 195px;
+            right: 16px;
+            flex-direction: column;
+            gap: 12px;
+            pointer-events: auto;
+        }
+
+        .mobile-btn {
+            width: 62px;
+            height: 62px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            background: rgba(15, 23, 42, 0.75);
+            color: white;
+            font-weight: 800;
+            font-size: 0.78rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+            active: transform: scale(0.92);
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            #mobileControls {
+                display: flex;
+            }
+            #minimapContainer {
+                width: 120px;
+                height: 120px;
+            }
+            #leaderboard {
+                padding: 10px 12px;
+                min-width: 165px;
+                font-size: 0.8rem;
+            }
+        }
+
+        /* Overlays de Menu Inicial e Game Over */
+        .overlay-screen {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 20px;
+            transition: opacity 0.3s ease;
+        }
+
+        .overlay-screen.hidden {
+            display: none;
+        }
+
+        .modal-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 430px;
+            border-radius: 24px;
+            padding: 32px 28px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+            text-align: center;
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.9) translateY(15px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .game-logo {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 3.1rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #0ea5e9, #10b981);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px;
+            line-height: 1.1;
+        }
+
+        .game-subtitle {
+            color: #64748b;
+            font-size: 0.95rem;
+            margin-bottom: 24px;
+            font-weight: 600;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #334155;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        #nicknameInput {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 14px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #0f172a;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        #nicknameInput:focus {
+            border-color: #0ea5e9;
+            box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.15);
+        }
+
+        /* Seletor de Cores */
+        .color-palette {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        .color-swatch {
+            aspect-ratio: 1;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.18);
+        }
+
+        .color-swatch:hover {
+            transform: scale(1.12);
+        }
+
+        .color-swatch.selected {
+            transform: scale(1.16);
+            border-color: #0f172a;
+            box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px #0f172a;
+        }
+
+        /* Botões Principais */
+        .btn-play {
+            width: 100%;
+            padding: 15px 24px;
+            border: none;
+            border-radius: 16px;
+            background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+            color: white;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #15803d, 0 12px 20px rgba(22, 163, 74, 0.3);
+            transition: transform 0.1s, box-shadow 0.1s, filter 0.15s;
+            margin-top: 6px;
+        }
+
+        .btn-play:hover {
+            filter: brightness(1.05);
+        }
+
+        .btn-play:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #15803d, 0 6px 12px rgba(22, 163, 74, 0.25);
+        }
+
+        /* Dicas de Controle no Menu */
+        .controls-guide {
+            margin-top: 22px;
+            padding-top: 16px;
+            border-top: 1px solid #f1f5f9;
+            display: flex;
+            justify-content: space-around;
+            font-size: 0.82rem;
+            color: #475569;
+        }
+
+        .key-badge {
+            display: inline-block;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-bottom-width: 3px;
+            border-radius: 6px;
+            padding: 2px 7px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 3px;
+        }
+
+        /* Estatísticas do Game Over */
+        .gameover-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 2.3rem;
+            color: #ef4444;
+            margin-bottom: 6px;
+        }
+
+        .killer-info {
+            font-size: 0.95rem;
+            color: #64748b;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .stat-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 12px;
+        }
+
+        .stat-value {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .stat-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Canvas Principal do Jogo -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Interface HUD durante a partida -->
+    <div class="hud-layer" id="hudLayer" style="display: none;">
+        <!-- Placar em Tempo Real -->
+        <div id="leaderboard">
+            <h3>🏆 Placar</h3>
+            <ol id="leaderboardList"></ol>
+        </div>
+
+        <!-- Pontuação e Massa -->
+        <div id="scorePanel">
+            <div class="mass-display">Massa: <span id="currentMassText">35</span></div>
+            <div class="sub-stats">Células: <span id="cellCountText">1</span>/16 • Recorde: <span id="maxMassHud">35</span></div>
+        </div>
+
+        <!-- Botões Touch para dispositivos móveis -->
+        <div id="mobileControls">
+            <button class="mobile-btn" id="btnMobileSplit">DIVIDIR<br>(Espaço)</button>
+            <button class="mobile-btn" id="btnMobileEject">EJETAR<br>(W)</button>
+        </div>
+
+        <!-- Minimapa -->
+        <div id="minimapContainer">
+            <canvas id="minimapCanvas" width="160" height="160"></canvas>
+        </div>
+    </div>
+
+    <!-- Tela Inicial -->
+    <div class="overlay-screen" id="startScreen">
+        <div class="modal-card">
+            <h1 class="game-logo">Agar.io</h1>
+            <p class="game-subtitle">Coma células menores, cresça e domine a arena!</p>
+
+            <div class="input-group">
+                <label for="nicknameInput">Seu Apelido (Nickname)</label>
+                <input type="text" id="nicknameInput" placeholder="Digite seu nome..." maxlength="16" autocomplete="off">
+            </div>
+
+            <div class="input-group">
+                <label>Escolha a Cor da Célula</label>
+                <div class="color-palette" id="colorPalette"></div>
+            </div>
+
+            <button class="btn-play" id="startButton">JOGAR</button>
+
+            <div class="controls-guide">
+                <div>
+                    <div class="key-badge">Mouse</div>
+                    <div>Mover</div>
+                </div>
+                <div>
+                    <div class="key-badge">Espaço</div>
+                    <div>Dividir</div>
+                </div>
+                <div>
+                    <div class="key-badge">W</div>
+                    <div>Ejetar Massa</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tela de Game Over -->
+    <div class="overlay-screen hidden" id="gameOverScreen">
+        <div class="modal-card">
+            <h2 class="gameover-title">Você foi devorado!</h2>
+            <p class="killer-info" id="killerText">Eliminado por um oponente gigante</p>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-value" id="statMaxMass">0</div>
+                    <div class="stat-label">Maior Massa</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="statTimeAlive">00:00</div>
+                    <div class="stat-label">Tempo Vivo</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="statFoodEaten">0</div>
+                    <div class="stat-label">Pellets Comidos</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="statCellsEaten">0</div>
+                    <div class="stat-label">Células Devoradas</div>
+                </div>
+            </div>
+
+            <button class="btn-play" id="restartButton">JOGAR NOVAMENTE</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * CONFIGURAÇÕES E CONSTANTES DO JOGO
+         * ============================================================================
+         */
+        const CONFIG = {
+            WORLD_SIZE: 4200,               // Tamanho do mapa quadrado (4200x4200)
+            GRID_SIZE: 50,                  // Tamanho dos quadrados da grade de fundo
+            FOOD_COUNT: 650,                // Quantidade máxima de comida no mapa
+            FOOD_MIN_MASS: 1.5,
+            FOOD_MAX_MASS: 3.2,
+            VIRUS_COUNT: 24,                // Quantidade de vírus verdes no mapa
+            VIRUS_MASS: 100,                // Massa base de um vírus
+            BOT_COUNT: 26,                  // Quantidade de bots na arena
+            PLAYER_START_MASS: 36,          // Massa inicial do jogador
+            MAX_CELLS_PER_PLAYER: 16,       // Limite máximo de subdivisões por jogador
+            MIN_SPLIT_MASS: 36,             // Massa mínima para conseguir se dividir
+            MIN_EJECT_MASS: 34,             // Massa mínima para ejetar massa (W)
+            EJECTED_MASS_SIZE: 13,          // Massa perdida ao ejetar
+            EJECTED_FOOD_VALUE: 11,         // Massa ganha ao comer uma bolinha ejetada
+            MERGE_BASE_TIME: 14,            // Segundos base até as células divididas se fundirem
+            MASS_DECAY_RATE: 0.0012,        // Perda gradual de massa para células muito grandes
+            EAT_RATIO: 1.15                 // Precisa ser 15% maior para devorar outra célula
+        };
+
+        // Paleta de cores vibrantes para seleção do jogador e bots
+        const CELL_COLORS = [
+            { fill: '#ef4444', stroke: '#b91c1c' }, // Vermelho
+            { fill: '#3b82f6', stroke: '#1d4ed8' }, // Azul
+            { fill: '#10b981', stroke: '#047857' }, // Esmeralda
+            { fill: '#f59e0b', stroke: '#b45309' }, // Âmbar
+            { fill: '#8b5cf6', stroke: '#5b21b6' }, // Roxo
+            { fill: '#ec4899', stroke: '#be185d' }, // Rosa
+            { fill: '#06b6d4', stroke: '#0e7490' }, // Ciano
+            { fill: '#f97316', stroke: '#c2410c' }, // Laranja
+            { fill: '#84cc16', stroke: '#4d7c0f' }, // Lima
+            { fill: '#6366f1', stroke: '#3730a3' }, // Índigo
+            { fill: '#14b8a6', stroke: '#0f766e' }, // Turquesa
+            { fill: '#e11d48', stroke: '#9f1239' }  // Carmesim
+        ];
+
+        // Nomes criativos em Português para os Bots
+        const BOT_NAMES = [
+            'Capitão Célula', 'Fome Zero', 'Tubarão', 'Bolinha', 'DevoraTudo',
+            'Relâmpago', 'Gigante', 'Mitose', 'Zé Pequeno', 'Astro',
+            'Comilão', 'Nébula', 'Titã', 'Sombra', 'Fênix',
+            'Ciclone', 'Pão de Queijo', 'Coxinha', 'Açaí', 'Brasileirinho',
+            'Vortex', 'Alfa', 'Ômega', 'Imperador', 'Caçador',
+            'Pac-Man', 'Nebulosa', 'Supernova', 'Esfera', 'Júpiter',
+            'Trovão', 'Ninja', 'Samurai', 'Pirata', 'Dragão'
+        ];
+
+        /**
+         * ============================================================================
+         * FUNÇÕES UTILITÁRIAS E MATEMÁTICA DO JOGO
+         * ============================================================================
+         */
+        // Converte massa em raio visual (Área proporcional à massa: A = pi * r^2)
+        function massToRadius(mass) {
+            return Math.sqrt(mass * 42);
+        }
+
+        function randomRange(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        function randomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function getDistance(x1, y1, x2, y2) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        function clamp(val, min, max) {
+            return Math.max(min, Math.min(max, val));
+        }
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        /**
+         * ============================================================================
+         * CLASSES DE ENTIDADES DO JOGO
+         * ============================================================================
+         */
+
+        // Representa um pellet de comida ou massa ejetada (W)
+        class Food {
+            constructor(x, y, mass, color, isEjected = false, vx = 0, vy = 0) {
+                this.x = x;
+                this.y = y;
+                this.mass = mass;
+                this.radius = massToRadius(mass);
+                this.color = color;
+                this.isEjected = isEjected;
+                this.vx = vx;
+                this.vy = vy;
+            }
+
+            update(dt) {
+                if (this.isEjected && (Math.abs(this.vx) > 0.1 || Math.abs(this.vy) > 0.1)) {
+                    this.x += this.vx * dt;
+                    this.y += this.vy * dt;
+                    // Atrito para desacelerar a massa ejetada
+                    this.vx *= Math.pow(0.05, dt);
+                    this.vy *= Math.pow(0.05, dt);
+
+                    // Manter dentro das bordas do mapa
+                    this.x = clamp(this.x, this.radius, CONFIG.WORLD_SIZE - this.radius);
+                    this.y = clamp(this.y, this.radius, CONFIG.WORLD_SIZE - this.radius);
+                }
+            }
+
+            draw(ctx) {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                if (this.isEjected) {
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // Representa os vírus verdes espinhosos
+        class Virus {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.mass = CONFIG.VIRUS_MASS;
+                this.radius = massToRadius(this.mass);
+                this.vx = 0;
+                this.vy = 0;
+                this.feedCount = 0; // Quantas massas (W) absorveu
+                this.spikes = 22;
+            }
+
+            update(dt) {
+                if (Math.abs(this.vx) > 0.1 || Math.abs(this.vy) > 0.1) {
+                    this.x += this.vx * dt;
+                    this.y += this.vy * dt;
+                    this.vx *= Math.pow(0.08, dt);
+                    this.vy *= Math.pow(0.08, dt);
+
+                    this.x = clamp(this.x, this.radius, CONFIG.WORLD_SIZE - this.radius);
+                    this.y = clamp(this.y, this.radius, CONFIG.WORLD_SIZE - this.radius);
+                }
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.beginPath();
+                const outerR = this.radius + 5;
+                const innerR = this.radius - 4;
+                const totalPoints = this.spikes * 2;
+
+                for (let i = 0; i < totalPoints; i++) {
+                    const angle = (i * Math.PI) / this.spikes;
+                    const r = i % 2 === 0 ? outerR : innerR;
+                    const px = Math.cos(angle) * r;
+                    const py = Math.sin(angle) * r;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fillStyle = '#33ff33';
+                ctx.fill();
+                ctx.lineWidth = 5;
+                ctx.strokeStyle = '#22c55e';
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // Representa uma célula individual pertencente a um Jogador ou Bot
+        class Cell {
+            constructor(owner, x, y, mass, vx = 0, vy = 0) {
+                this.owner = owner;
+                this.x = x;
+                this.y = y;
+                this.mass = mass;
+                this.radius = massToRadius(mass);
+                this.vx = vx; // Impulso extra (ex: ao dividir)
+                this.vy = vy;
+                // Tempo restante até poder se fundir novamente com outras células do mesmo dono
+                this.mergeTimer = CONFIG.MERGE_BASE_TIME + (mass * 0.02);
+            }
+
+            getSpeed() {
+                // Células maiores se movem mais devagar
+                return 310 * Math.pow(this.mass, -0.21);
+            }
+
+            update(dt, targetX, targetY) {
+                // Atualiza temporizador de fusão
+                if (this.mergeTimer > 0) {
+                    this.mergeTimer = Math.max(0, this.mergeTimer - dt);
+                }
+
+                // Decaimento natural de massa se for muito grande
+                if (this.mass > 120) {
+                    this.mass -= this.mass * CONFIG.MASS_DECAY_RATE * dt;
+                }
+
+                this.radius = massToRadius(this.mass);
+
+                // Direção para o alvo (cursor ou alvo do bot)
+                const dx = targetX - this.x;
+                const dy = targetY - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const maxSpeed = this.getSpeed();
+
+                let moveVx = 0;
+                let moveVy = 0;
+
+                if (dist > 1) {
+                    // Suaviza velocidade quando o cursor está muito perto do centro da célula
+                    const speedFactor = Math.min(1, dist / 60);
+                    moveVx = (dx / dist) * maxSpeed * speedFactor;
+                    moveVy = (dy / dist) * maxSpeed * speedFactor;
+                }
+
+                // Aplica movimento normal + impulso de divisão
+                this.x += (moveVx + this.vx) * dt;
+                this.y += (moveVy + this.vy) * dt;
+
+                // Desacelera o impulso de divisão suavemente
+                this.vx *= Math.pow(0.04, dt);
+                this.vy *= Math.pow(0.04, dt);
+
+                // Colisão com as bordas da arena
+                this.x = clamp(this.x, this.radius, CONFIG.WORLD_SIZE - this.radius);
+                this.y = clamp(this.y, this.radius, CONFIG.WORLD_SIZE - this.radius);
+            }
+
+            draw(ctx) {
+                ctx.save();
+                
+                // Corpo principal da célula
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.owner.color.fill;
+                ctx.fill();
+
+                // Borda estilizada
+                ctx.lineWidth = Math.max(3, this.radius * 0.06);
+                ctx.strokeStyle = this.owner.color.stroke;
+                ctx.stroke();
+
+                // Renderiza o nome e massa se a célula for grande o suficiente
+                if (this.radius >= 18) {
+                    const fontSize = Math.max(12, Math.floor(this.radius * 0.36));
+                    ctx.font = `800 ${fontSize}px 'Nunito', sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+                    ctx.lineWidth = Math.max(2.5, fontSize * 0.14);
+
+                    const displayName = this.owner.name || 'Célula';
+                    const yOffset = this.radius >= 34 ? -fontSize * 0.32 : 0;
+
+                    ctx.strokeText(displayName, this.x, this.y + yOffset);
+                    ctx.fillText(displayName, this.x, this.y + yOffset);
+
+                    // Mostra a massa abaixo do nome
+                    if (this.radius >= 34) {
+                        const massFontSize = Math.max(10, Math.floor(fontSize * 0.68));
+                        ctx.font = `700 ${massFontSize}px 'Nunito', sans-serif`;
+                        const massText = Math.floor(this.mass).toString();
+                        ctx.strokeText(massText, this.x, this.y + fontSize * 0.55);
+                        ctx.fillText(massText, this.x, this.y + fontSize * 0.55);
+                    }
+                }
+
+                ctx.restore();
+            }
+        }
+
+        // Controlador de Entidade (Jogador Humano ou Bot de IA)
+        class EntityController {
+            constructor(id, name, color, isBot = false) {
+                this.id = id;
+                this.name = name;
+                this.color = color;
+                this.isBot = isBot;
+                this.cells = [];
+                this.targetX = CONFIG.WORLD_SIZE / 2;
+                this.targetY = CONFIG.WORLD_SIZE / 2;
+
+                // Propriedades exclusivas para IA dos Bots
+                this.aiTimer = 0;
+                this.aiSplitCooldown = 0;
+            }
+
+            getTotalMass() {
+                return this.cells.reduce((sum, cell) => sum + cell.mass, 0);
+            }
+
+            getCenter() {
+                if (this.cells.length === 0) return { x: CONFIG.WORLD_SIZE / 2, y: CONFIG.WORLD_SIZE / 2 };
+                let totalMass = 0;
+                let cx = 0;
+                let cy = 0;
+                for (const c of this.cells) {
+                    cx += c.x * c.mass;
+                    cy += c.y * c.mass;
+                    totalMass += c.mass;
+                }
+                return { x: cx / totalMass, y: cy / totalMass };
+            }
+
+            // Mecânica de Divisão (Tecla Espaço)
+            split() {
+                if (this.cells.length >= CONFIG.MAX_CELLS_PER_PLAYER) return;
+
+                const newCells = [];
+                // Ordena da maior para a menor para priorizar células grandes
+                const sortedCells = [...this.cells].sort((a, b) => b.mass - a.mass);
+
+                for (const cell of sortedCells) {
+                    if (this.cells.length + newCells.length >= CONFIG.MAX_CELLS_PER_PLAYER) break;
+                    if (cell.mass < CONFIG.MIN_SPLIT_MASS) continue;
+
+                    const halfMass = cell.mass / 2;
+                    cell.mass = halfMass;
+                    cell.radius = massToRadius(halfMass);
+                    cell.mergeTimer = CONFIG.MERGE_BASE_TIME + (halfMass * 0.02);
+
+                    // Calcula ângulo de lançamento em direção ao alvo
+                    let angle = Math.atan2(this.targetY - cell.y, this.targetX - cell.x);
+                    if (isNaN(angle)) angle = Math.random() * Math.PI * 2;
+
+                    const launchSpeed = 720 + cell.radius * 2.2;
+                    const splitCell = new Cell(
+                        this,
+                        cell.x + Math.cos(angle) * (cell.radius * 0.5),
+                        cell.y + Math.sin(angle) * (cell.radius * 0.5),
+                        halfMass,
+                        Math.cos(angle) * launchSpeed,
+                        Math.sin(angle) * launchSpeed
+                    );
+                    newCells.push(splitCell);
+                }
+
+                this.cells.push(...newCells);
+            }
+
+            // Mecânica de Ejetar Massa (Tecla W)
+            ejectMass(foodsArray) {
+                for (const cell of this.cells) {
+                    if (cell.mass >= CONFIG.MIN_EJECT_MASS) {
+                        cell.mass -= CONFIG.EJECTED_MASS_SIZE;
+                        cell.radius = massToRadius(cell.mass);
+
+                        let angle = Math.atan2(this.targetY - cell.y, this.targetX - cell.x);
+                        if (isNaN(angle)) angle = Math.random() * Math.PI * 2;
+
+                        const spawnX = cell.x + Math.cos(angle) * (cell.radius + 10);
+                        const spawnY = cell.y + Math.sin(angle) * (cell.radius + 10);
+                        const ejectSpeed = 680;
+
+                        foodsArray.push(new Food(
+                            spawnX,
+                            spawnY,
+                            CONFIG.EJECTED_FOOD_VALUE,
+                            this.color.fill,
+                            true,
+                            Math.cos(angle) * ejectSpeed,
+                            Math.sin(angle) * ejectSpeed
+                        ));
+                    }
+                }
+            }
+
+            // Explode a célula ao colidir com um vírus verde
+            explodeCell(cell, virusesArray) {
+                const maxNewSplits = CONFIG.MAX_CELLS_PER_PLAYER - this.cells.length;
+                if (maxNewSplits <= 0) {
+                    // Se já está no limite de 16 células, apenas absorve a massa do vírus
+                    cell.mass += CONFIG.VIRUS_MASS * 0.5;
+                    return;
+                }
+
+                const pieces = Math.min(maxNewSplits + 1, Math.min(10, Math.floor(cell.mass / 24)));
+                if (pieces <= 1) return;
+
+                const pieceMass = (cell.mass + 20) / pieces;
+                cell.mass = pieceMass;
+                cell.radius = massToRadius(pieceMass);
+                cell.mergeTimer = CONFIG.MERGE_BASE_TIME + 5;
+
+                for (let i = 1; i < pieces; i++) {
+                    const angle = (Math.PI * 2 * i) / (pieces - 1) + randomRange(-0.2, 0.2);
+                    const burstSpeed = randomRange(480, 750);
+                    const fragment = new Cell(
+                        this,
+                        cell.x + Math.cos(angle) * 10,
+                        cell.y + Math.sin(angle) * 10,
+                        pieceMass,
+                        Math.cos(angle) * burstSpeed,
+                        Math.sin(angle) * burstSpeed
+                    );
+                    this.cells.push(fragment);
+                }
+            }
+
+            // Inteligência Artificial para os Bots
+            updateBotAI(dt, allControllers, foods, viruses) {
+                if (!this.isBot || this.cells.length === 0) return;
+
+                this.aiTimer -= dt;
+                this.aiSplitCooldown = Math.max(0, this.aiSplitCooldown - dt);
+
+                if (this.aiTimer > 0) return;
+                this.aiTimer = randomRange(0.12, 0.25); // Reavalia o ambiente periodicamente
+
+                const center = this.getCenter();
+                const biggestCell = this.cells.reduce((max, c) => c.mass > max.mass ? c : max, this.cells[0]);
+                const visionRange = 550 + biggestCell.radius * 3;
+
+                let fleeX = 0;
+                let fleeY = 0;
+                let threatCount = 0;
+
+                let bestPrey = null;
+                let bestPreyScore = -Infinity;
+
+                // 1. Avaliar outros jogadores/bots (ameaças e presas)
+                for (const other of allControllers) {
+                    if (other.id === this.id) continue;
+
+                    for (const otherCell of other.cells) {
+                        const dist = getDistance(center.x, center.y, otherCell.x, otherCell.y);
+                        if (dist > visionRange) continue;
+
+                        // Ameaça: célula inimiga é grande o suficiente para nos devorar
+                        if (otherCell.mass > biggestCell.mass * CONFIG.EAT_RATIO) {
+                            const weight = (visionRange - dist) / visionRange;
+                            fleeX += (center.x - otherCell.x) / (dist || 1) * weight * 2.5;
+                            fleeY += (center.y - otherCell.y) / (dist || 1) * weight * 2.5;
+                            threatCount++;
+                        }
+                        // Presa: nossa maior célula é grande o suficiente para devorar o inimigo
+                        else if (biggestCell.mass > otherCell.mass * CONFIG.EAT_RATIO) {
+                            const score = (otherCell.mass * 3) - dist * 0.6;
+                            if (score > bestPreyScore) {
+                                bestPreyScore = score;
+                                bestPrey = otherCell;
+                            }
+                        }
+                    }
+                }
+
+                // 2. Evitar vírus se o bot for grande o bastante para explodir
+                if (biggestCell.mass > CONFIG.VIRUS_MASS * 1.15) {
+                    for (const virus of viruses) {
+                        const dist = getDistance(center.x, center.y, virus.x, virus.y);
+                        if (dist < biggestCell.radius + virus.radius + 90) {
+                            fleeX += (center.x - virus.x) / (dist || 1) * 1.8;
+                            fleeY += (center.y - virus.y) / (dist || 1) * 1.8;
+                            threatCount++;
+                        }
+                    }
+                }
+
+                // 3. Evitar ficar encurralado nas paredes da arena
+                const wallMargin = 220;
+                if (center.x < wallMargin) fleeX += 1.5;
+                if (center.x > CONFIG.WORLD_SIZE - wallMargin) fleeX -= 1.5;
+                if (center.y < wallMargin) fleeY += 1.5;
+                if (center.y > CONFIG.WORLD_SIZE - wallMargin) fleeY -= 1.5;
+
+                // Decisão de Prioridade:
+                if (threatCount > 0 && (Math.abs(fleeX) > 0.1 || Math.abs(fleeY) > 0.1)) {
+                    // Prioridade 1: Fugir do perigo
+                    this.targetX = clamp(center.x + fleeX * 400, 50, CONFIG.WORLD_SIZE - 50);
+                    this.targetY = clamp(center.y + fleeY * 400, 50, CONFIG.WORLD_SIZE - 50);
+                } else if (bestPrey) {
+                    // Prioridade 2: Perseguir presa menor
+                    this.targetX = bestPrey.x;
+                    this.targetY = bestPrey.y;
+
+                    // Oportunidade de ataque dividido (Split Kill)
+                    const distToPrey = getDistance(biggestCell.x, biggestCell.y, bestPrey.x, bestPrey.y);
+                    if (
+                        this.aiSplitCooldown <= 0 &&
+                        this.cells.length === 1 &&
+                        biggestCell.mass > bestPrey.mass * (CONFIG.EAT_RATIO * 2.15) &&
+                        distToPrey < biggestCell.radius * 4.2 &&
+                        distToPrey > biggestCell.radius * 1.4
+                    ) {
+                        this.split();
+                        this.aiSplitCooldown = 6;
+                    }
+                } else {
+                    // Prioridade 3: Buscar pellet de comida mais próximo
+                    let closestFood = null;
+                    let closestFoodDist = Infinity;
+
+                    // Amostragem rápida de comida próxima
+                    for (let i = 0; i < foods.length; i += 2) {
+                        const f = foods[i];
+                        const d = getDistance(center.x, center.y, f.x, f.y);
+                        if (d < closestFoodDist) {
+                            closestFoodDist = d;
+                            closestFood = f;
+                        }
+                    }
+
+                    if (closestFood) {
+                        this.targetX = closestFood.x;
+                        this.targetY = closestFood.y;
+                    }
+                }
+            }
+
+            // Atualiza física de todas as células do controlador (incluindo repulsão e fusão)
+            updateCells(dt) {
+                for (const cell of this.cells) {
+                    cell.update(dt, this.targetX, this.targetY);
+                }
+
+                // Interação entre células do mesmo dono (colisão elástica ou fusão)
+                for (let i = 0; i < this.cells.length; i++) {
+                    for (let j = i + 1; j < this.cells.length; j++) {
+                        const c1 = this.cells[i];
+                        const c2 = this.cells[j];
+                        const dx = c2.x - c1.x;
+                        const dy = c2.y - c1.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        const minDist = c1.radius + c2.radius;
+
+                        if (dist < minDist) {
+                            // Se ambas já zeraram o timer de fusão, se recombinam
+                            if (c1.mergeTimer <= 0 && c2.mergeTimer <= 0) {
+                                if (dist < Math.max(c1.radius, c2.radius) * 0.75) {
+                                    // Absorve c2 em c1
+                                    c1.mass += c2.mass;
+                                    c1.radius = massToRadius(c1.mass);
+                                    this.cells.splice(j, 1);
+                                    j--;
+                                    continue;
+                                }
+                            } else {
+                                // Empurra suavemente para não sobrepor enquanto não podem se fundir
+                                const overlap = minDist - dist;
+                                const nx = dist > 0 ? dx / dist : 1;
+                                const ny = dist > 0 ? dy / dist : 0;
+                                const pushForce = overlap * 0.45;
+
+                                c1.x -= nx * pushForce;
+                                c1.y -= ny * pushForce;
+                                c2.x += nx * pushForce;
+                                c2.y += ny * pushForce;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /**
+         * ============================================================================
+         * MOTOR PRINCIPAL DO JOGO (GAME ENGINE)
+         * ============================================================================
+         */
+        class AgarGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.minimapCanvas = document.getElementById('minimapCanvas');
+                this.minimapCtx = this.minimapCanvas.getContext('2d');
+
+                this.controllers = [];
+                this.foods = [];
+                this.viruses = [];
+                this.player = null;
+
+                // Câmera e Zoom dinâmico
+                this.camera = {
+                    x: CONFIG.WORLD_SIZE / 2,
+                    y: CONFIG.WORLD_SIZE / 2,
+                    zoom: 1
+                };
+
+                // Posição do mouse na tela
+                this.mouse = {
+                    x: window.innerWidth / 2,
+                    y: window.innerHeight / 2
+                };
+
+                // Estado da partida
+                this.isPlaying = false;
+                this.selectedColorIndex = 0;
+                this.lastTime = performance.now();
+                this.hudUpdateTimer = 0;
+
+                // Estatísticas da sessão atual
+                this.stats = {
+                    maxMass: 0,
+                    timeAlive: 0,
+                    foodEaten: 0,
+                    cellsEaten: 0,
+                    killedBy: ''
+                };
+
+                this.initUI();
+                this.resizeCanvas();
+                this.setupBackgroundDemo();
+
+                window.addEventListener('resize', () => this.resizeCanvas());
+                requestAnimationFrame((t) => this.loop(t));
+            }
+
+            resizeCanvas() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+
+            // Configura botões, paleta de cores e eventos de entrada
+            initUI() {
+                const paletteEl = document.getElementById('colorPalette');
+                CELL_COLORS.forEach((color, idx) => {
+                    const swatch = document.createElement('div');
+                    swatch.className = 'color-swatch' + (idx === 0 ? ' selected' : '');
+                    swatch.style.backgroundColor = color.fill;
+                    swatch.addEventListener('click', () => {
+                        document.querySelectorAll('.color-swatch').forEach(el => el.classList.remove('selected'));
+                        swatch.classList.add('selected');
+                        this.selectedColorIndex = idx;
+                    });
+                    paletteEl.appendChild(swatch);
+                });
+
+                // Botão Jogar
+                document.getElementById('startButton').addEventListener('click', () => this.startNewGame());
+                document.getElementById('restartButton').addEventListener('click', () => this.startNewGame());
+
+                // Enter no campo de texto inicia o jogo
+                document.getElementById('nicknameInput').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') this.startNewGame();
+                });
+
+                // Movimento do Mouse
+                window.addEventListener('mousemove', (e) => {
+                    this.mouse.x = e.clientX;
+                    this.mouse.y = e.clientY;
+                });
+
+                // Suporte a Touch (arrastar o dedo na tela)
+                this.canvas.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    if (e.touches.length > 0) {
+                        this.mouse.x = e.touches[0].clientX;
+                        this.mouse.y = e.touches[0].clientY;
+                    }
+                }, { passive: false });
+
+                this.canvas.addEventListener('touchstart', (e) => {
+                    if (e.touches.length > 0) {
+                        this.mouse.x = e.touches[0].clientX;
+                        this.mouse.y = e.touches[0].clientY;
+                    }
+                }, { passive: true });
+
+                // Teclado: Espaço (Dividir) e W (Ejetar Massa)
+                window.addEventListener('keydown', (e) => {
+                    if (!this.isPlaying || !this.player) return;
+
+                    if (e.code === 'Space') {
+                        e.preventDefault();
+                        this.player.split();
+                    } else if (e.code === 'KeyW') {
+                        this.player.ejectMass(this.foods);
+                    }
+                });
+
+                // Botões Móveis
+                document.getElementById('btnMobileSplit').addEventListener('click', () => {
+                    if (this.isPlaying && this.player) this.player.split();
+                });
+                document.getElementById('btnMobileEject').addEventListener('click', () => {
+                    if (this.isPlaying && this.player) this.player.ejectMass(this.foods);
+                });
+            }
+
+            // Popula a arena ao fundo enquanto o usuário está na tela inicial
+            setupBackgroundDemo() {
+                this.populateWorld();
+            }
+
+            populateWorld() {
+                this.controllers = [];
+                this.foods = [];
+                this.viruses = [];
+
+                // Gera comida inicial
+                for (let i = 0; i < CONFIG.FOOD_COUNT; i++) {
+                    this.spawnFood();
+                }
+
+                // Gera vírus verdes
+                for (let i = 0; i < CONFIG.VIRUS_COUNT; i++) {
+                    this.spawnVirus();
+                }
+
+                // Gera Bots inteligentes
+                for (let i = 0; i < CONFIG.BOT_COUNT; i++) {
+                    this.spawnBot(i);
+                }
+            }
+
+            spawnFood() {
+                const colorObj = CELL_COLORS[randomInt(0, CELL_COLORS.length - 1)];
+                const x = randomRange(20, CONFIG.WORLD_SIZE - 20);
+                const y = randomRange(20, CONFIG.WORLD_SIZE - 20);
+                const mass = randomRange(CONFIG.FOOD_MIN_MASS, CONFIG.FOOD_MAX_MASS);
+                this.foods.push(new Food(x, y, mass, colorObj.fill));
+            }
+
+            spawnVirus() {
+                const margin = 150;
+                const x = randomRange(margin, CONFIG.WORLD_SIZE - margin);
+                const y = randomRange(margin, CONFIG.WORLD_SIZE - margin);
+                this.viruses.push(new Virus(x, y));
+            }
+
+            spawnBot(index) {
+                const name = BOT_NAMES[index % BOT_NAMES.length];
+                const color = CELL_COLORS[randomInt(0, CELL_COLORS.length - 1)];
+                const bot = new EntityController(`bot_${index}_${Date.now()}`, name, color, true);
+                const startMass = randomRange(30, 85);
+                const pos = this.findSafeSpawnPosition(massToRadius(startMass));
+                bot.cells.push(new Cell(bot, pos.x, pos.y, startMass));
+                this.controllers.push(bot);
+            }
+
+            // Tenta encontrar uma posição livre de ameaças imediatas e vírus
+            findSafeSpawnPosition(radius) {
+                for (let attempt = 0; attempt < 25; attempt++) {
+                    const x = randomRange(200, CONFIG.WORLD_SIZE - 200);
+                    const y = randomRange(200, CONFIG.WORLD_SIZE - 200);
+                    let safe = true;
+
+                    for (const ctrl of this.controllers) {
+                        for (const c of ctrl.cells) {
+                            if (getDistance(x, y, c.x, c.y) < c.radius + radius + 180) {
+                                safe = false;
+                                break;
+                            }
+                        }
+                        if (!safe) break;
+                    }
+                    if (safe) return { x, y };
+                }
+                return {
+                    x: randomRange(200, CONFIG.WORLD_SIZE - 200),
+                    y: randomRange(200, CONFIG.WORLD_SIZE - 200)
+                };
+            }
+
+            // Inicia uma nova partida para o jogador
+            startNewGame() {
+                const rawName = document.getElementById('nicknameInput').value.trim();
+                const playerName = rawName || 'Jogador';
+                const chosenColor = CELL_COLORS[this.selectedColorIndex];
+
+                // Reinicia mundo se estiver vazio
+                if (this.controllers.length === 0) {
+                    this.populateWorld();
+                } else {
+                    // Remove jogador antigo se houver
+                    this.controllers = this.controllers.filter(c => c.isBot);
+                }
+
+                // Cria o controlador do jogador
+                this.player = new EntityController('player_main', playerName, chosenColor, false);
+                const spawnPos = this.findSafeSpawnPosition(massToRadius(CONFIG.PLAYER_START_MASS));
+                this.player.cells.push(new Cell(this.player, spawnPos.x, spawnPos.y, CONFIG.PLAYER_START_MASS));
+                this.controllers.push(this.player);
+
+                // Centraliza câmera imediatamente no jogador
+                this.camera.x = spawnPos.x;
+                this.camera.y = spawnPos.y;
+                this.camera.zoom = 1;
+
+                // Zera estatísticas
+                this.stats = {
+                    maxMass: CONFIG.PLAYER_START_MASS,
+                    timeAlive: 0,
+                    foodEaten: 0,
+                    cellsEaten: 0,
+                    killedBy: 'Desconhecido'
+                };
+
+                this.isPlaying = true;
+                document.getElementById('startScreen').classList.add('hidden');
+                document.getElementById('gameOverScreen').classList.add('hidden');
+                document.getElementById('hudLayer').style.display = 'block';
+                this.updateHUD();
+            }
+
+            triggerGameOver() {
+                this.isPlaying = false;
+                document.getElementById('hudLayer').style.display = 'none';
+                document.getElementById('gameOverScreen').classList.remove('hidden');
+
+                document.getElementById('killerText').textContent = `Eliminado por ${this.stats.killedBy}`;
+                document.getElementById('statMaxMass').textContent = Math.floor(this.stats.maxMass);
+                document.getElementById('statTimeAlive').textContent = formatTime(this.stats.timeAlive);
+                document.getElementById('statFoodEaten').textContent = this.stats.foodEaten;
+                document.getElementById('statCellsEaten').textContent = this.stats.cellsEaten;
+            }
+
+            /**
+             * ============================================================================
+             * ATUALIZAÇÃO DA LÓGICA (FÍSICA, COLISÕES, IA E CÂMERA)
+             * ============================================================================
+             */
+            update(dt) {
+                // Limita delta time para evitar saltos bruscos se a aba ficar inativa
+                dt = Math.min(dt, 0.05);
+
+                // Atualiza estatísticas de tempo e massa máxima do jogador
+                if (this.isPlaying && this.player && this.player.cells.length > 0) {
+                    this.stats.timeAlive += dt;
+                    const currentTotalMass = this.player.getTotalMass();
+                    if (currentTotalMass > this.stats.maxMass) {
+                        this.stats.maxMass = currentTotalMass;
+                    }
+
+                    // Converte coordenadas do mouse da tela para o mundo do jogo
+                    this.player.targetX = this.camera.x + (this.mouse.x - this.canvas.width / 2) / this.camera.zoom;
+                    this.player.targetY = this.camera.y + (this.mouse.y - this.canvas.height / 2) / this.camera.zoom;
+                }
+
+                // 1. Atualiza Comidas (incluindo massas ejetadas em movimento)
+                for (const food of this.foods) {
+                    food.update(dt);
+                }
+
+                // Regenera comida até atingir o limite configurado
+                while (this.foods.length < CONFIG.FOOD_COUNT) {
+                    this.spawnFood();
+                }
+
+                // 2. Atualiza Vírus
+                for (const virus of this.viruses) {
+                    virus.update(dt);
+                }
+                while (this.viruses.length < CONFIG.VIRUS_COUNT) {
+                    this.spawnVirus();
+                }
+
+                // 3. Atualiza IA e Movimento de todos os Controladores (Jogador e Bots)
+                for (const ctrl of this.controllers) {
+                    if (ctrl.isBot) {
+                        ctrl.updateBotAI(dt, this.controllers, this.foods, this.viruses);
+                    }
+                    ctrl.updateCells(dt);
+                }
+
+                // 4. Colisões: Células com Comida
+                for (const ctrl of this.controllers) {
+                    for (const cell of ctrl.cells) {
+                        for (let i = this.foods.length - 1; i >= 0; i--) {
+                            const food = this.foods[i];
+                            const dist = getDistance(cell.x, cell.y, food.x, food.y);
+                            if (dist < cell.radius - food.radius * 0.25) {
+                                cell.mass += food.mass;
+                                cell.radius = massToRadius(cell.mass);
+                                this.foods.splice(i, 1);
+
+                                if (!ctrl.isBot) {
+                                    this.stats.foodEaten++;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 5. Colisões: Vírus com Massas Ejetadas (alimentar vírus para duplicá-lo)
+                for (let vIdx = 0; vIdx < this.viruses.length; vIdx++) {
+                    const virus = this.viruses[vIdx];
+                    for (let fIdx = this.foods.length - 1; fIdx >= 0; fIdx--) {
+                        const food = this.foods[fIdx];
+                        if (!food.isEjected) continue;
+
+                        const dist = getDistance(virus.x, virus.y, food.x, food.y);
+                        if (dist < virus.radius) {
+                            virus.feedCount++;
+                            // Empurra o vírus na direção do tiro
+                            const angle = Math.atan2(food.vy, food.vx);
+                            virus.vx = Math.cos(angle) * 140;
+                            virus.vy = Math.sin(angle) * 140;
+                            this.foods.splice(fIdx, 1);
+
+                            // Após 7 massas ejetadas, o vírus lança um novo vírus
+                            if (virus.feedCount >= 7) {
+                                virus.feedCount = 0;
+                                const newVirus = new Virus(virus.x, virus.y);
+                                newVirus.vx = Math.cos(angle) * 620;
+                                newVirus.vy = Math.sin(angle) * 620;
+                                this.viruses.push(newVirus);
+                            }
+                        }
+                    }
+                }
+
+                // 6. Colisões: Células com Vírus Verdes
+                for (const ctrl of this.controllers) {
+                    // Itera de trás para frente pois explodir adiciona novas células
+                    for (let cIdx = ctrl.cells.length - 1; cIdx >= 0; cIdx--) {
+                        const cell = ctrl.cells[cIdx];
+                        // Só explode se a célula for significativamente maior que o vírus
+                        if (cell.mass < CONFIG.VIRUS_MASS * 1.15) continue;
+
+                        for (let vIdx = this.viruses.length - 1; vIdx >= 0; vIdx--) {
+                            const virus = this.viruses[vIdx];
+                            const dist = getDistance(cell.x, cell.y, virus.x, virus.y);
+                            if (dist < cell.radius - virus.radius * 0.35) {
+                                ctrl.explodeCell(cell, this.viruses);
+                                this.viruses.splice(vIdx, 1);
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                // 7. Colisões: Células devorando outras Células (PvP / PvE)
+                for (let i = 0; i < this.controllers.length; i++) {
+                    const predCtrl = this.controllers[i];
+                    for (let pIdx = 0; pIdx < predCtrl.cells.length; pIdx++) {
+                        const predCell = predCtrl.cells[pIdx];
+
+                        for (let j = 0; j < this.controllers.length; j++) {
+                            if (i === j) continue; // Mesma entidade (tratado na fusão)
+                            const preyCtrl = this.controllers[j];
+
+                            for (let preyIdx = preyCtrl.cells.length - 1; preyIdx >= 0; preyIdx--) {
+                                const preyCell = preyCtrl.cells[preyIdx];
+
+                                // Verifica se o predador é pelo menos 15% maior
+                                if (predCell.mass > preyCell.mass * CONFIG.EAT_RATIO) {
+                                    const dist = getDistance(predCell.x, predCell.y, preyCell.x, preyCell.y);
+                                    // Precisa cobrir boa parte do centro da presa
+                                    if (dist < predCell.radius - preyCell.radius * 0.45) {
+                                        predCell.mass += preyCell.mass;
+                                        predCell.radius = massToRadius(predCell.mass);
+                                        preyCtrl.cells.splice(preyIdx, 1);
+
+                                        if (!predCtrl.isBot) {
+                                            this.stats.cellsEaten++;
+                                        }
+                                        if (!preyCtrl.isBot && preyCtrl.cells.length === 0) {
+                                            this.stats.killedBy = predCtrl.name;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 8. Limpeza de Bots eliminados e Respawn automático para manter a arena cheia
+                for (let i = this.controllers.length - 1; i >= 0; i--) {
+                    const ctrl = this.controllers[i];
+                    if (ctrl.cells.length === 0) {
+                        if (ctrl.isBot) {
+                            this.controllers.splice(i, 1);
+                            this.spawnBot(randomInt(0, BOT_NAMES.length - 1));
+                        } else if (this.isPlaying) {
+                            this.controllers.splice(i, 1);
+                            this.triggerGameOver();
+                        }
+                    }
+                }
+
+                // 9. Atualização suave da Câmera e Zoom Dinâmico
+                this.updateCamera(dt);
+
+                // 10. Atualização periódica da interface (Placar e Massa)
+                this.hudUpdateTimer += dt;
+                if (this.hudUpdateTimer >= 0.2) {
+                    this.hudUpdateTimer = 0;
+                    if (this.isPlaying) this.updateHUD();
+                }
+            }
+
+            updateCamera(dt) {
+                let targetCamX = this.camera.x;
+                let targetCamY = this.camera.y;
+                let targetZoom = 1;
+
+                if (this.isPlaying && this.player && this.player.cells.length > 0) {
+                    const center = this.player.getCenter();
+                    targetCamX = center.x;
+                    targetCamY = center.y;
+
+                    // Calcula raio total equivalente para ajustar o zoom dinamicamente
+                    const totalMass = this.player.getTotalMass();
+                    const totalRadius = massToRadius(totalMass);
+                    // Fator de zoom diminui conforme o jogador cresce, permitindo ver mais do mapa
+                    targetZoom = Math.pow(Math.min(64 / totalRadius, 1), 0.44);
+                    targetZoom = clamp(targetZoom, 0.24, 1.05);
+                } else {
+                    // Câmera panorâmica lenta enquanto estiver no menu inicial
+                    const time = performance.now() * 0.00015;
+                    targetCamX = CONFIG.WORLD_SIZE / 2 + Math.cos(time) * 700;
+                    targetCamY = CONFIG.WORLD_SIZE / 2 + Math.sin(time) * 700;
+                    targetZoom = 0.65;
+                }
+
+                // Interpolação suave (Lerp)
+                const lerpSpeed = 6 * dt;
+                this.camera.x += (targetCamX - this.camera.x) * lerpSpeed;
+                this.camera.y += (targetCamY - this.camera.y) * lerpSpeed;
+                this.camera.zoom += (targetZoom - this.camera.zoom) * (3.5 * dt);
+            }
+
+            updateHUD() {
+                if (!this.player) return;
+
+                const totalMass = Math.floor(this.player.getTotalMass());
+                document.getElementById('currentMassText').textContent = totalMass;
+                document.getElementById('cellCountText').textContent = this.player.cells.length;
+                document.getElementById('maxMassHud').textContent = Math.floor(this.stats.maxMass);
+
+                // Atualiza Placar (Top 10)
+                const ranking = this.controllers
+                    .filter(c => c.cells.length > 0)
+                    .map(c => ({
+                        id: c.id,
+                        name: c.name,
+                        mass: Math.floor(c.getTotalMass()),
+                        isPlayer: !c.isBot
+                    }))
+                    .sort((a, b) => b.mass - a.mass);
+
+                const lbList = document.getElementById('leaderboardList');
+                lbList.innerHTML = '';
+
+                const top10 = ranking.slice(0, 10);
+                top10.forEach((entry, idx) => {
+                    const li = document.createElement('li');
+                    if (entry.isPlayer) li.classList.add('is-player');
+                    li.innerHTML = `
+                        <span class="lb-name">${idx + 1}. ${this.escapeHTML(entry.name)}</span>
+                        <span class="lb-mass">${entry.mass}</span>
+                    `;
+                    lbList.appendChild(li);
+                });
+            }
+
+            escapeHTML(str) {
+                return str.replace(/[&<>'"]/g, tag => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+                }[tag]));
+            }
+
+            /**
+             * ============================================================================
+             * RENDERIZAÇÃO (CANVAS PRINCIPAL E MINIMAPA)
+             * ============================================================================
+             */
+            draw() {
+                const ctx = this.ctx;
+                const width = this.canvas.width;
+                const height = this.canvas.height;
+
+                // Fundo fora da arena
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(0, 0, width, height);
+
+                ctx.save();
+                // Transformação de câmera (centraliza na tela, aplica zoom e desloca para posição do jogador)
+                ctx.translate(width / 2, height / 2);
+                ctx.scale(this.camera.zoom, this.camera.zoom);
+                ctx.translate(-this.camera.x, -this.camera.y);
+
+                // Fundo interno da Arena
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(0, 0, CONFIG.WORLD_SIZE, CONFIG.WORLD_SIZE);
+
+                // Desenha a grade quadriculada (otimizada para desenhar apenas a área visível)
+                this.drawGrid(ctx, width, height);
+
+                // Bordas vermelhas/escuras definidas do mapa
+                ctx.lineWidth = 14;
+                ctx.strokeStyle = '#ef4444';
+                ctx.strokeRect(0, 0, CONFIG.WORLD_SIZE, CONFIG.WORLD_SIZE);
+
+                // Desenha Pellets de Comida
+                for (const food of this.foods) {
+                    food.draw(ctx);
+                }
+
+                // Coleta todas as células ativas e ordena da menor para a maior (para que as maiores sobreponham as menores)
+                const allCells = [];
+                for (const ctrl of this.controllers) {
+                    for (const cell of ctrl.cells) {
+                        allCells.push(cell);
+                    }
+                }
+                allCells.sort((a, b) => a.mass - b.mass);
+
+                // Desenha Células e Vírus na ordem correta de profundidade
+                let virusIdx = 0;
+                const sortedViruses = [...this.viruses].sort((a, b) => a.mass - b.mass);
+
+                for (const cell of allCells) {
+                    while (virusIdx < sortedViruses.length && sortedViruses[virusIdx].mass < cell.mass) {
+                        sortedViruses[virusIdx].draw(ctx);
+                        virusIdx++;
+                    }
+                    cell.draw(ctx);
+                }
+                while (virusIdx < sortedViruses.length) {
+                    sortedViruses[virusIdx].draw(ctx);
+                    virusIdx++;
+                }
+
+                ctx.restore();
+
+                // Renderiza o Minimapa se estiver jogando
+                if (this.isPlaying) {
+                    this.drawMinimap();
+                }
+            }
+
+            drawGrid(ctx, screenW, screenH) {
+                const halfW = (screenW / 2) / this.camera.zoom;
+                const halfH = (screenH / 2) / this.camera.zoom;
+
+                const startX = Math.max(0, Math.floor((this.camera.x - halfW) / CONFIG.GRID_SIZE) * CONFIG.GRID_SIZE);
+                const endX = Math.min(CONFIG.WORLD_SIZE, Math.ceil((this.camera.x + halfW) / CONFIG.GRID_SIZE) * CONFIG.GRID_SIZE);
+                const startY = Math.max(0, Math.floor((this.camera.y - halfH) / CONFIG.GRID_SIZE) * CONFIG.GRID_SIZE);
+                const endY = Math.min(CONFIG.WORLD_SIZE, Math.ceil((this.camera.y + halfH) / CONFIG.GRID_SIZE) * CONFIG.GRID_SIZE);
+
+                ctx.beginPath();
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1;
+
+                for (let x = startX; x <= endX; x += CONFIG.GRID_SIZE) {
+                    ctx.moveTo(x, startY);
+                    ctx.lineTo(x, endY);
+                }
+                for (let y = startY; y <= endY; y += CONFIG.GRID_SIZE) {
+                    ctx.moveTo(startX, y);
+                    ctx.lineTo(endX, y);
+                }
+                ctx.stroke();
+            }
+
+            drawMinimap() {
+                const mCtx = this.minimapCtx;
+                const size = this.minimapCanvas.width;
+                const scale = size / CONFIG.WORLD_SIZE;
+
+                mCtx.clearRect(0, 0, size, size);
+
+                // Grade sutil no minimapa (dividindo em quadrantes)
+                mCtx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+                mCtx.lineWidth = 1;
+                for (let i = 1; i < 4; i++) {
+                    const pos = (size / 4) * i;
+                    mCtx.beginPath();
+                    mCtx.moveTo(pos, 0);
+                    mCtx.lineTo(pos, size);
+                    mCtx.moveTo(0, pos);
+                    mCtx.lineTo(size, pos);
+                    mCtx.stroke();
+                }
+
+                // Desenha vírus no minimapa como pequenos pontos verdes
+                mCtx.fillStyle = 'rgba(74, 222, 128, 0.55)';
+                for (const virus of this.viruses) {
+                    mCtx.beginPath();
+                    mCtx.arc(virus.x * scale, virus.y * scale, 1.8, 0, Math.PI * 2);
+                    mCtx.fill();
+                }
+
+                // Desenha bots no minimapa
+                for (const ctrl of this.controllers) {
+                    if (!ctrl.isBot) continue;
+                    for (const cell of ctrl.cells) {
+                        const r = Math.max(2, cell.radius * scale);
+                        mCtx.beginPath();
+                        mCtx.arc(cell.x * scale, cell.y * scale, r, 0, Math.PI * 2);
+                        mCtx.fillStyle = ctrl.color.fill;
+                        mCtx.fill();
+                    }
+                }
+
+                // Desenha as células do Jogador em destaque no minimapa
+                if (this.player && this.player.cells.length > 0) {
+                    for (const cell of this.player.cells) {
+                        const r = Math.max(3.5, cell.radius * scale);
+                        mCtx.beginPath();
+                        mCtx.arc(cell.x * scale, cell.y * scale, r, 0, Math.PI * 2);
+                        mCtx.fillStyle = '#fde047';
+                        mCtx.fill();
+                        mCtx.lineWidth = 1.5;
+                        mCtx.strokeStyle = '#ffffff';
+                        mCtx.stroke();
+                    }
+                }
+            }
+
+            // Loop Principal de Animação
+            loop(timestamp) {
+                const dt = (timestamp - this.lastTime) / 1000;
+                this.lastTime = timestamp;
+
+                this.update(dt);
+                this.draw();
+
+                requestAnimationFrame((t) => this.loop(t));
+            }
+        }
+
+        // Inicializa o jogo após o carregamento completo da página
+        window.onload = function () {
+            window.agarGame = new AgarGame();
+        };
+    </script>
+</body>
+</html>
